@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FootballWolf AI Chat</title>
+    <!-- Tailwind CSS para los estilos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons para los iconos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Ocultar barra de desplazamiento manteniendo la funcionalidad */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen bg-slate-900 font-sans overflow-hidden text-slate-200">
+    
+    <!-- Background Decorativo -->
+    <div class="absolute inset-0 z-0 pointer-events-none opacity-20 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-slate-700 via-slate-900 to-black"></div>
+    
+    <!-- Header -->
+    <header class="relative z-10 bg-slate-950 border-b border-slate-800 shadow-lg px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="relative">
+                <div class="w-12 h-12 rounded-full bg-slate-800 border-2 border-orange-500 flex items-center justify-center text-2xl shadow-[0_0_10px_rgba(249,115,22,0.3)]">
+                    🐺
+                </div>
+                <div class="absolute bottom-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-slate-950"></div>
+            </div>
+            <div>
+                <h1 class="text-white font-bold text-lg leading-tight tracking-wide">FootballWolf AI</h1>
+                <p class="text-emerald-500 text-xs font-medium">🐾 Entrenador Virtual | En línea</p>
+            </div>
+        </div>
+        <div class="text-slate-400">
+            <span class="text-2xl">⚽</span>
+        </div>
+    </header>
+
+    <!-- Chat Area -->
+    <main id="chat-area" class="relative z-10 flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Mensaje Inicial del Bot -->
+        <div class="flex justify-start">
+            <div class="max-w-[85%] sm:max-w-[70%] rounded-2xl p-4 shadow-md bg-slate-800 border border-slate-700 text-slate-200 rounded-bl-none">
+                <p class="text-sm md:text-base leading-relaxed">
+                    ¡Hola! Soy FootballWolf AI 🐺⚽. Estoy aquí para ayudarte a dominar la historia, tácticas y secretos del fútbol. ¿Por dónde empezamos el entrenamiento hoy?
+                </p>
+            </div>
+        </div>
+
+        <!-- Indicador de escritura (Oculto por defecto) -->
+        <div id="typing-indicator" class="flex justify-start hidden">
+            <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 rounded-bl-none shadow-md flex gap-2">
+                <span class="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+                <span class="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+                <span class="w-2 h-2 bg-slate-500 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Menú de Acciones Rápidas -->
+    <div class="relative z-10 bg-slate-950 pt-2 pb-1 border-t border-slate-800">
+        <div id="quick-actions" class="flex overflow-x-auto px-4 py-2 gap-2 no-scrollbar">
+            <!-- Los botones se insertarán aquí con JavaScript -->
+        </div>
+    </div>
+
+    <!-- Input Area -->
+    <footer class="relative z-10 bg-slate-950 p-4 border-t border-slate-900 pb-6 sm:pb-4">
+        <div class="flex items-center gap-2 max-w-4xl mx-auto">
+            <button class="p-3 text-slate-400 hover:text-white bg-slate-900 rounded-full transition-colors focus:outline-none">
+                <i data-lucide="mic" class="w-5 h-5"></i>
+            </button>
+            
+            <div class="flex-1 relative">
+                <input
+                    type="text"
+                    id="message-input"
+                    placeholder="Pregúntame sobre fútbol..."
+                    class="w-full bg-slate-900 text-white placeholder-slate-500 border border-slate-700 rounded-full py-3 px-5 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
+                />
+            </div>
+
+            <button
+                id="send-button"
+                disabled
+                class="p-3 rounded-full flex items-center justify-center transition-all bg-slate-800 text-slate-500 cursor-not-allowed"
+            >
+                <i data-lucide="send" class="w-5 h-5" id="send-icon"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Lógica de la Aplicación -->
+    <script>
+        // Inicializar iconos
+        lucide.createIcons();
+
+        // Referencias del DOM
+        const chatArea = document.getElementById('chat-area');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        const sendIcon = document.getElementById('send-icon');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const quickActionsContainer = document.getElementById('quick-actions');
+
+        // Datos de acciones rápidas
+        const quickActions = [
+            { label: 'Historia', icon: 'book-open' },
+            { label: 'Reglas', icon: 'info' },
+            { label: 'Jugadores', icon: 'users' },
+            { label: 'Entrenamiento', icon: 'activity' },
+            { label: 'Tácticas', icon: 'target' },
+            { label: 'Hábitos Saludables', icon: 'heart' },
+            { label: 'Consejos Rápidos', icon: 'zap' },
+            { label: 'Curiosidades', icon: 'award' }
+        ];
+
+        // Generar botones de acciones rápidas
+        quickActions.forEach(action => {
+            const btn = document.createElement('button');
+            btn.className = 'flex items-center gap-2 whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2 rounded-full text-xs font-medium border border-slate-700 transition-colors';
+            btn.innerHTML = `<span class="text-orange-400"><i data-lucide="${action.icon}" class="w-4 h-4"></i></span> ${action.label}`;
+            btn.onclick = () => handleSendMessage(`Cuéntame sobre ${action.label}`);
+            quickActionsContainer.appendChild(btn);
+        });
+        
+        // Re-inicializar iconos para los nuevos botones
+        lucide.createIcons();
+
+        // Lógica de respuesta del bot
+        function generateBotResponse(userInput) {
+            const text = userInput.toLowerCase();
+            
+            if (text.includes('historia') || text.includes('mundial')) {
+                return 'El primer Mundial de fútbol se disputó en 1930 y fue ganado por Uruguay. Se celebró en Montevideo y marcó el inicio de la competición más importante del mundo. Conocer el pasado nos ayuda a entender la grandeza de este deporte.';
+            } else if (text.includes('pase') || text.includes('mejorar') || text.includes('entrenamiento')) {
+                return 'Practica pases cortos y largos con ambas piernas, manteniendo la vista levantada para identificar opciones. La precisión mejora con la repetición constante. Consejo: dedica 15 minutos diarios a ejercicios de pase con un compañero o contra una pared.';
+            } else if (text.includes('hábito') || text.includes('salud') || text.includes('hidratación')) {
+                return 'Mantener una hidratación adecuada antes, durante y después de los entrenamientos es fundamental. Esto mejora tu rendimiento físico y ayuda a prevenir la fatiga y lesiones. ¡Tu cuerpo es tu motor, cuídalo con disciplina!';
+            } else if (text.includes('táctica') || text.includes('formación') || text.includes('reglas')) {
+                return 'En el fútbol moderno, sistemas como el 4-3-3 priorizan la posesión y el ataque por las bandas. Sin embargo, lo más importante es el trabajo en equipo y el orden defensivo. Recuerda siempre jugar limpio y respetar las decisiones arbitrales.';
+            } else if (text.includes('jugador') || text.includes('leyenda') || text.includes('curiosidades')) {
+                return 'A lo largo de la historia, figuras como Pelé, Maradona y Messi han redefinido lo que es posible con un balón. Su secreto siempre ha sido la combinación de talento natural y una constancia inquebrantable. ¡Tú también puedes dejar tu huella si entrenas duro!';
+            } else {
+                return '¡Esa es una excelente pregunta! Para mejorar en el fútbol, el trabajo en equipo y la disciplina son clave. ¿Te gustaría enfocarte en técnicas individuales, conocer más de historia o hablar de tácticas de juego?';
+            }
+        }
+
+        // Desplazar hacia abajo
+        function scrollToBottom() {
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // Renderizar un nuevo mensaje en el DOM
+        function renderMessage(text, sender) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[85%] sm:max-w-[70%] rounded-2xl p-4 shadow-md ${
+                sender === 'user' 
+                ? 'bg-orange-500 text-white rounded-br-none' 
+                : 'bg-slate-800 border border-slate-700 text-slate-200 rounded-bl-none'
+            }`;
+
+            const paragraph = document.createElement('p');
+            paragraph.className = 'text-sm md:text-base leading-relaxed';
+            paragraph.textContent = text;
+
+            bubble.appendChild(paragraph);
+            wrapper.appendChild(bubble);
+
+            // Insertar el mensaje antes del indicador de escritura
+            chatArea.insertBefore(wrapper, typingIndicator);
+            scrollToBottom();
+        }
+
+        // Manejar el envío de mensajes
+        function handleSendMessage(text) {
+            if (!text.trim()) return;
+
+            // Mostrar mensaje del usuario
+            renderMessage(text, 'user');
+            
+            // Limpiar input y estado
+            messageInput.value = '';
+            updateSendButtonState();
+
+            // Mostrar indicador de escritura
+            typingIndicator.classList.remove('hidden');
+            scrollToBottom();
+
+            // Simular retraso de respuesta (1.2 segundos)
+            setTimeout(() => {
+                const botResponse = generateBotResponse(text);
+                typingIndicator.classList.add('hidden');
+                renderMessage(botResponse, 'bot');
+            }, 1200);
+        }
+
+        // Actualizar estado del botón de enviar
+        function updateSendButtonState() {
+            const hasText = messageInput.value.trim().length > 0;
+            if (hasText) {
+                sendButton.disabled = false;
+                sendButton.className = 'p-3 rounded-full flex items-center justify-center transition-all bg-orange-500 text-white hover:bg-orange-600 shadow-[0_0_15px_rgba(249,115,22,0.4)]';
+                sendIcon.classList.add('ml-1');
+            } else {
+                sendButton.disabled = true;
+                sendButton.className = 'p-3 rounded-full flex items-center justify-center transition-all bg-slate-800 text-slate-500 cursor-not-allowed';
+                sendIcon.classList.remove('ml-1');
+            }
+        }
+
+        // Event Listeners
+        messageInput.addEventListener('input', updateSendButtonState);
+        
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                handleSendMessage(messageInput.value);
+            }
+        });
+
+        sendButton.addEventListener('click', () => {
+            handleSendMessage(messageInput.value);
+        });
+
+    </script>
+</body>
+</html>
